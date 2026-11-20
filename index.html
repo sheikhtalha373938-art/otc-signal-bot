@@ -1,145 +1,228 @@
 
-HTML
-
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OTC Signal Board</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  background: #0b1220;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 15px;
-}
-
-.board {
-  max-width: 450px;
-  margin: 20px auto;
-  background: #172338;
-  padding: 22px;
-  border-radius: 18px;
-  border: 1px solid #334155;
-}
-
-h1 {
-  color: #00e5ff;
-}
-
-select, button {
-  width: 90%;
-  padding: 14px;
-  margin: 9px;
-  border: none;
-  border-radius: 9px;
-  font-size: 17px;
-}
-
-select {
-  background: #334155;
-  color: white;
-}
-
-.signal {
-  font-size: 42px;
-  font-weight: bold;
-  margin: 25px;
-  color: #facc15;
-}
-
-.generate {
-  background: #0891b2;
-  color: white;
-}
-
-.ok {
-  background: #16a34a;
-  color: white;
-}
-
-.status {
-  color: #94a3b8;
-  font-size: 13px;
-  line-height: 1.6;
-}
+*{box-sizing:border-box}
+body{margin:0;padding:15px;background:#0b1220;color:white;font-family:Arial,sans-serif}
+.container{max-width:520px;margin:auto}
+.header,.card{background:#17243a;border:1px solid #263b59;border-radius:14px;padding:16px;margin-bottom:14px}
+.header{text-align:center}
+h1{color:#38bdf8;font-size:25px;margin:5px}
+.header p{color:#a8b7ca;font-size:13px}
+label{display:block;color:#a8b7ca;font-size:13px;margin-bottom:8px}
+select,button{width:100%;padding:13px;border-radius:9px;font-size:15px;border:0}
+select{background:#0b1220;color:white;border:1px solid #40516a}
+button{background:#0284c7;color:white;font-weight:bold;margin-top:10px}
+button:disabled{opacity:.5}
+.secondary{background:#334155}
+.confirm{background:#15803d}
+.signal{text-align:center;padding:22px 10px;background:#0b1220;border-radius:12px}
+.signal h2{font-size:36px;margin:10px;color:#facc15}
+.signal p{color:#a8b7ca;font-size:13px}
+.status{text-align:center;padding:12px;background:#263449;color:#facc15;border-radius:8px;margin-top:12px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.info{background:#0b1220;padding:13px;text-align:center;border-radius:9px}
+.info small{display:block;color:#94a3b8;margin-bottom:8px}
+.info strong{font-size:16px}
+.green{color:#4ade80!important}
+.red{color:#fb7185!important}
+.yellow{color:#facc15!important}
+.footer{text-align:center;color:#64748b;font-size:12px;padding:15px}
 </style>
 </head>
-
 <body>
+<div class="container">
 
-<div class="board">
+<div class="header">
+<h1>OTC SIGNAL BOARD</h1>
+<p>One Minute Trading Analysis</p>
+</div>
 
-<h1>OTC SIGNAL BOT</h1>
-<h3>1 MINUTE TIMEFRAME</h3>
-
+<div class="card">
+<label>SELECT OTC PAIR</label>
 <select id="pair">
-  <option>EUR/USD OTC</option>
-  <option>GBP/USD OTC</option>
-  <option>USD/JPY OTC</option>
-  <option>AUD/USD OTC</option>
-  <option>USD/CHF OTC</option>
-  <option>EUR/GBP OTC</option>
-  <Option>AUD/CAD OTC</Option>
+<option>EUR/USD OTC</option>
+<option>GBP/USD OTC</option>
+<option>USD/JPY OTC</option>
+<option>AUD/USD OTC</option>
+<option>USD/CHF OTC</option>
+<option>EUR/GBP OTC</option>
+<option>AUD/CAD OTC</option>
 </select>
+<div class="grid">
+<div class="info"><small>TIMEFRAME</small><strong>1 MINUTE</strong></div>
+<div class="info"><small>MODE</small><strong class="yellow">DEMO</strong></div>
+</div>
+</div>
 
-<div class="signal" id="signal">WAIT</div>
+<div class="card">
+<label>CURRENT SIGNAL</label>
+<div class="signal">
+<p>ANALYSIS RESULT</p>
+<h2 id="signal">WAIT</h2>
+<p id="reason">Live market data is not connected.</p>
+</div>
 
-<p id="timer">Ready</p>
+<div class="grid">
+<div class="info"><small>SIGNAL STRENGTH</small><strong id="strength">--</strong></div>
+<div class="info"><small>MARKET PRICE</small><strong id="price">--</strong></div>
+<div class="info"><small>EMA 9</small><strong id="ema9">--</strong></div>
+<div class="info"><small>EMA 21</small><strong id="ema21">--</strong></div>
+<div class="info"><small>RSI 14</small><strong id="rsi">--</strong></div>
+<div class="info"><small>TIMEFRAME</small><strong>60 SEC</strong></div>
+</div>
 
-<button class="generate" onclick="generateSignal()">
-GET SIGNAL
-</button>
+<div class="status" id="status">DEMO MODE - LIVE DATA NOT CONNECTED</div>
+<button onclick="loadData()" id="refresh">CHECK MARKET DATA</button>
+<button class="confirm" onclick="confirmSignal()" id="confirm" disabled>CONFIRM SIGNAL</button>
+</div>
 
-<button class="ok" onclick="confirmSignal()">
-OK
-</button>
-
-<p class="status" id="status">
-DEMO MODE<br>
-No live market data connected
+<div class="card">
+<label>BOT INFORMATION</label>
+<p style="color:#a8b7ca;font-size:13px;line-height:1.8">
+Market timeframe: 60 seconds<br>
+Indicators: EMA 9, EMA 21, RSI 14<br>
+Signal confirmation: Closed candle<br>
+No fabricated market signals<br>
+Demo practice only
 </p>
+</div>
 
+<div class="footer">OTC SIGNAL BOARD | DEMO VERSION<br>Signals are not guaranteed trading advice.</div>
 </div>
 
 <script>
-
+const API_URL = "";
 let currentSignal = "WAIT";
+let dataReady = false;
 
-function generateSignal() {
+const pair = document.getElementById("pair");
 
-  currentSignal = "WAIT";
-
-  document.getElementById("signal").innerText =
-    currentSignal;
-
-  document.getElementById("signal").style.color =
-    "#facc15";
-
-  document.getElementById("timer").innerText =
-    "Signal calculation unavailable";
-
-  document.getElementById("status").innerText =
-    "Demo mode: Live OTC data is not connected.";
-
+function resetBoard(){
+currentSignal="WAIT";
+dataReady=false;
+document.getElementById("signal").innerText="WAIT";
+document.getElementById("signal").className="yellow";
+document.getElementById("reason").innerText="Waiting for verified market data.";
+document.getElementById("strength").innerText="--";
+document.getElementById("price").innerText="--";
+document.getElementById("ema9").innerText="--";
+document.getElementById("ema21").innerText="--";
+document.getElementById("rsi").innerText="--";
+document.getElementById("confirm").disabled=true;
 }
 
-function confirmSignal() {
-
-  document.getElementById("status").innerText =
-    "Confirmed: " + currentSignal +
-    " | Demo Mode";
-
+function ema(values,period){
+if(values.length<period)return null;
+let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+let multiplier=2/(period+1);
+for(let i=period;i<values.length;i++){
+result=(values[i]-result)*multiplier+result;
+}
+return result;
 }
 
+function calculateRSI(values,period=14){
+if(values.length<=period)return null;
+let gains=0,losses=0;
+for(let i=1;i<=period;i++){
+let change=values[i]-values[i-1];
+if(change>0)gains+=change;
+else losses+=Math.abs(change);
+}
+let avgGain=gains/period;
+let avgLoss=losses/period;
+for(let i=period+1;i<values.length;i++){
+let change=values[i]-values[i-1];
+avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
+avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
+}
+if(avgLoss===0)return 100;
+let rs=avgGain/avgLoss;
+return 100-(100/(1+rs));
+}
+
+function analyzeCandles(candles){
+if(!Array.isArray(candles)||candles.length<30)
+throw new Error("Not enough candles.");
+let closes=candles.map(c=>Number(c.close));
+if(closes.some(v=>!Number.isFinite(v)))
+throw new Error("Invalid candle prices.");
+let fast=ema(closes,9);
+let slow=ema(closes,21);
+let rsi=calculateRSI(closes,14);
+let last=candles[candles.length-1];
+let prev=candles[candles.length-2];
+let bull=Number(last.close)>Number(last.open);
+let bear=Number(last.close)<Number(last.open);
+let prevBull=Number(prev.close)>Number(prev.open);
+let prevBear=Number(prev.close)<Number(prev.open);
+let bullishEngulf=bull&&prevBear&&Number(last.close)>Number(prev.open)&&Number(last.open)<Number(prev.close);
+let bearishEngulf=bear&&prevBull&&Number(last.close)<Number(prev.open)&&Number(last.open)>Number(prev.close);
+let signal="WAIT",reason="No confirmed setup.",strength=0;
+
+if(fast>slow&&rsi>=52&&rsi<=68&&bullishEngulf){
+signal="BUY";reason="Bullish trend and candle confirmation.";strength=75;
+}
+if(fast<slow&&rsi>=32&&rsi<=48&&bearishEngulf){
+signal="SELL";reason="Bearish trend and candle confirmation.";strength=75;
+}
+return {signal,reason,strength,price:closes[closes.length-1],fast,slow,rsi};
+}
+
+async function loadData(){
+resetBoard();
+if(!API_URL){
+document.getElementById("status").innerText="WAITING - SECURE API CONNECTION NOT CONFIGURED";
+document.getElementById("reason").innerText="Live data connection must be configured first.";
+return;
+}
+let button=document.getElementById("refresh");
+button.disabled=true;
+button.innerText="CHECKING...";
+try{
+let url=API_URL+"?pair="+encodeURIComponent(pair.value)+"&tf=60&limit=100";
+let response=await fetch(url);
+if(!response.ok)throw new Error("Market data request failed.");
+let data=await response.json();
+let result=analyzeCandles(data.candles);
+currentSignal=result.signal;
+dataReady=true;
+document.getElementById("signal").innerText=result.signal;
+document.getElementById("signal").className=result.signal==="BUY"?"green":result.signal==="SELL"?"red":"yellow";
+document.getElementById("reason").innerText=result.reason;
+document.getElementById("strength").innerText=result.strength+"%";
+document.getElementById("price").innerText=result.price.toFixed(5);
+document.getElementById("ema9").innerText=result.fast.toFixed(5);
+document.getElementById("ema21").innerText=result.slow.toFixed(5);
+document.getElementById("rsi").innerText=result.rsi.toFixed(2);
+document.getElementById("status").innerText="DATA RECEIVED - DEMO ANALYSIS";
+document.getElementById("confirm").disabled=result.signal==="WAIT";
+}catch(error){
+resetBoard();
+document.getElementById("status").innerText="DATA ERROR - SIGNAL NOT AVAILABLE";
+document.getElementById("reason").innerText=error.message;
+}finally{
+button.disabled=false;
+button.innerText="CHECK MARKET DATA";
+}
+}
+
+function confirmSignal(){
+if(!dataReady||currentSignal==="WAIT")return;
+document.getElementById("status").innerText="CONFIRMED FOR DEMO REVIEW: "+currentSignal;
+}
+
+pair.addEventListener("change",function(){
+resetBoard();
+document.getElementById("status").innerText="PAIR CHANGED - CHECK MARKET DATA";
+});
+
+resetBoard();
 </script>
-
 </body>
 </html>
