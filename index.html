@@ -1,10 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>OTC Signal Board</title>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:15px;background:#0b1220;color:white;font-family:Arial,sans-serif}
@@ -46,9 +46,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .live-tag{color:#4ade80;font-weight:bold}
 .notice{background:#332b18;color:#fcd58a;padding:12px;border-radius:9px;font-size:12px;line-height:1.6;margin-top:10px}
 .footer{text-align:center;color:#64748b;font-size:12px;padding:15px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stats .info{padding:10px}
+.stats strong{font-size:19px}
 </style>
 </head>
-
 <body>
 <div class="container">
 
@@ -60,15 +62,14 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="card">
 <label>SELECT OTC PAIR</label>
 <select id="pair">
-<option>EUR/USD OTC</option>
-<option>GBP/USD OTC</option>
-<option>USD/JPY OTC</option>
-<option>AUD/USD OTC</option>
-<option>USD/CHF OTC</option>
-<option>EUR/GBP OTC</option>
-<option>AUD/CAD OTC</option>
+<option value="EURUSD_otc">EUR/USD OTC</option>
+<option disabled>GBP/USD OTC - Not enabled yet</option>
+<option disabled>USD/JPY OTC - Not enabled yet</option>
+<option disabled>AUD/USD OTC - Not enabled yet</option>
+<option disabled>USD/CHF OTC - Not enabled yet</option>
+<option disabled>EUR/GBP OTC - Not enabled yet</option>
+<option disabled>AUD/CAD OTC - Not enabled yet</option>
 </select>
-
 <div class="grid">
 <div class="info"><small>TIMEFRAME</small><strong>1 MINUTE</strong></div>
 <div class="info"><small>MODE</small><strong class="yellow">DEMO</strong></div>
@@ -77,11 +78,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <div class="card">
 <label>CURRENT SIGNAL</label>
-
 <div class="signal">
 <p>ANALYSIS RESULT</p>
 <h2 id="signal">WAIT</h2>
-<p id="reason">Live market data is not connected.</p>
+<p id="reason">Waiting for verified market data.</p>
 </div>
 
 <div class="grid">
@@ -90,40 +90,27 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <div class="info"><small>EMA 9</small><strong id="ema9">--</strong></div>
 <div class="info"><small>EMA 21</small><strong id="ema21">--</strong></div>
 <div class="info"><small>RSI 14</small><strong id="rsi">--</strong></div>
-<div class="info"><small>TIMEFRAME</small><strong>60 SEC</strong></div>
+<div class="info"><small>MARKET CONDITION</small><strong id="condition">--</strong></div>
 </div>
 
 <div class="status" id="status">
-DEMO MODE - LIVE DATA NOT CONNECTED
+DEMO MODE - WAITING FOR VERIFIED DATA
 </div>
-
-<button onclick="loadData()" id="refresh">
-CHECK MARKET DATA
-</button>
-
-<button class="confirm" onclick="confirmSignal()" id="confirm" disabled>
-CONFIRM SIGNAL
-</button>
+<button onclick="loadData()" id="refresh">CHECK MARKET DATA</button>
+<button class="confirm" onclick="confirmSignal()" id="confirm" disabled>CONFIRM SIGNAL</button>
+<div class="notice">
+Setup Score صرف تکنیکی شرائط کی گنتی ہے۔ یہ جیتنے کا امکان یا منافع کی ضمانت نہیں ہے۔
+</div>
 </div>
 
 <div class="card">
 <label>SAMPLE DATA TEST MODE</label>
-
 <div class="notice">
-IMPORTANT: These are artificial test examples, not real market prices or trading signals. Use them only to test the board and its history system.
+یہ مصنوعی مثالیں ہیں، حقیقی مارکیٹ ڈیٹا یا حقیقی سگنل نہیں۔ صرف بورڈ کی جانچ کے لیے استعمال کریں۔
 </div>
-
-<button class="test-buy" onclick="runSampleTest('BUY')">
-TEST SAMPLE BUY
-</button>
-
-<button class="test-sell" onclick="runSampleTest('SELL')">
-TEST SAMPLE SELL
-</button>
-
-<button class="test-wait" onclick="runSampleTest('WAIT')">
-TEST SAMPLE WAIT
-</button>
+<button class="test-buy" onclick="runSampleTest('BUY')">TEST SAMPLE BUY</button>
+<button class="test-sell" onclick="runSampleTest('SELL')">TEST SAMPLE SELL</button>
+<button class="test-wait" onclick="runSampleTest('WAIT')">TEST SAMPLE WAIT</button>
 </div>
 
 <div class="card">
@@ -131,14 +118,20 @@ TEST SAMPLE WAIT
 <p style="color:#a8b7ca;font-size:13px;line-height:1.8">
 Market timeframe: 60 seconds<br>
 Indicators: EMA 9, EMA 21, RSI 14<br>
-Live signals: Only from verified API candle data<br>
-Sample tests: Artificial test examples only<br>
-Demo practice only
+Candle confirmation: Engulfing pattern<br>
+Live source: OTCharts API through Cloudflare<br>
+Sample tests: Artificial examples only<br>
+Practice mode: DEMO ONLY
 </p>
 </div>
 
 <div class="card">
 <label>SIGNAL HISTORY</label>
+<div class="stats">
+<div class="info"><small>WIN</small><strong class="green" id="winCount">0</strong></div>
+<div class="info"><small>LOSS</small><strong class="red" id="lossCount">0</strong></div>
+<div class="info"><small>PENDING</small><strong class="yellow" id="pendingCount">0</strong></div>
+</div>
 <div id="historyList"></div>
 </div>
 
@@ -146,399 +139,380 @@ Demo practice only
 OTC SIGNAL BOARD | DEMO VERSION<br>
 Signals are not guaranteed trading advice.
 </div>
-
 </div>
 
 <script>
-const API_URL = "";
+const API_URL =
+"https://otc-signal-backend.tsh7639.workers.dev/api/candles";
 
-let currentSignal = "WAIT";
-let dataReady = false;
-let currentSource = null;
+let currentSignal="WAIT";
+let dataReady=false;
+let currentSource=null;
+let currentConfirmKey=null;
 
-const pair = document.getElementById("pair");
+const pair=document.getElementById("pair");
 
 function loadHistory(){
 try{
-const saved = JSON.parse(
-localStorage.getItem("otcSignalHistory") || "[]"
-);
-return Array.isArray(saved) ? saved : [];
-}catch(error){
-return [];
-}
+const saved=JSON.parse(localStorage.getItem("otcSignalHistory")||"[]");
+return Array.isArray(saved)?saved:[];
+}catch(error){return [];}
 }
 
-let signalHistory = loadHistory();
+let signalHistory=loadHistory();
 
 function saveHistory(){
 try{
-localStorage.setItem(
-"otcSignalHistory",
-JSON.stringify(signalHistory)
-);
+localStorage.setItem("otcSignalHistory",JSON.stringify(signalHistory));
 }catch(error){
-document.getElementById("status").innerText =
-"HISTORY COULD NOT BE SAVED";
+document.getElementById("status").innerText="HISTORY COULD NOT BE SAVED";
 }
 }
 
 function renderHistory(){
-const box = document.getElementById("historyList");
-box.innerHTML = "";
+const box=document.getElementById("historyList");
+box.innerHTML="";
 
-if(signalHistory.length === 0){
-const empty = document.createElement("p");
-empty.style.color = "#94a3b8";
-empty.style.fontSize = "13px";
-empty.style.textAlign = "center";
-empty.innerText = "No confirmed signals yet.";
+const wins=signalHistory.filter(x=>x.result==="WIN").length;
+const losses=signalHistory.filter(x=>x.result==="LOSS").length;
+const pending=signalHistory.filter(x=>x.result==="PENDING").length;
+
+document.getElementById("winCount").innerText=wins;
+document.getElementById("lossCount").innerText=losses;
+document.getElementById("pendingCount").innerText=pending;
+
+if(signalHistory.length===0){
+const empty=document.createElement("p");
+empty.style.color="#94a3b8";
+empty.style.fontSize="13px";
+empty.style.textAlign="center";
+empty.innerText="No confirmed signals yet.";
 box.appendChild(empty);
 return;
 }
 
-signalHistory.forEach(item => {
-const card = document.createElement("div");
-card.className = "history-item";
+signalHistory.forEach(item=>{
+const card=document.createElement("div");
+card.className="history-item";
 
-const heading = document.createElement("strong");
-heading.innerText = item.signal;
-heading.className = item.signal === "BUY" ? "green" :
-item.signal === "SELL" ? "red" : "yellow";
+const heading=document.createElement("strong");
+heading.innerText=item.signal;
+heading.className=item.signal==="BUY"?"green":item.signal==="SELL"?"red":"yellow";
 card.appendChild(heading);
 
-const sourceText = document.createElement("small");
-sourceText.innerText =
-"Source: " + (item.source === "SAMPLE" ? "SAMPLE TEST DATA" : "LIVE API DATA");
-sourceText.className =
-item.source === "SAMPLE" ? "sample-tag" : "live-tag";
+const sourceText=document.createElement("small");
+sourceText.innerText="Source: "+(item.source==="SAMPLE"?"SAMPLE TEST DATA":"LIVE API DATA");
+sourceText.className=item.source==="SAMPLE"?"sample-tag":"live-tag";
 card.appendChild(sourceText);
 
-const pairText = document.createElement("small");
-pairText.innerText = "Pair: " + item.pair;
+const pairText=document.createElement("small");
+pairText.innerText="Pair: "+item.pair;
 card.appendChild(pairText);
 
-const timeText = document.createElement("small");
-timeText.innerText = "Time: " + item.time;
+const timeText=document.createElement("small");
+timeText.innerText="Time: "+item.time;
 card.appendChild(timeText);
 
-const resultText = document.createElement("small");
-resultText.innerText = "Result: " + item.result;
-resultText.className =
-item.result === "WIN" ? "win" :
-item.result === "LOSS" ? "loss" : "pending";
+const resultText=document.createElement("small");
+resultText.innerText="Result: "+item.result;
+resultText.className=item.result==="WIN"?"win":item.result==="LOSS"?"loss":"pending";
 card.appendChild(resultText);
 
-if(item.result === "PENDING"){
-const actions = document.createElement("div");
-actions.className = "history-actions";
+if(item.result==="PENDING"){
+const actions=document.createElement("div");
+actions.className="history-actions";
 
-const winButton = document.createElement("button");
-winButton.className = "win-btn";
-winButton.innerText = "MARK WIN";
-winButton.onclick = () => recordResult(item.id,"WIN");
+const winButton=document.createElement("button");
+winButton.className="win-btn";
+winButton.innerText="MARK WIN";
+winButton.onclick=()=>recordResult(item.id,"WIN");
 
-const lossButton = document.createElement("button");
-lossButton.className = "loss-btn";
-lossButton.innerText = "MARK LOSS";
-lossButton.onclick = () => recordResult(item.id,"LOSS");
+const lossButton=document.createElement("button");
+lossButton.className="loss-btn";
+lossButton.innerText="MARK LOSS";
+lossButton.onclick=()=>recordResult(item.id,"LOSS");
 
 actions.appendChild(winButton);
 actions.appendChild(lossButton);
 card.appendChild(actions);
 }
-
 box.appendChild(card);
 });
 }
 
 function recordResult(id,result){
-const item = signalHistory.find(x => x.id === id);
-
-if(!item || item.result !== "PENDING")return;
-
-item.result = result;
+const item=signalHistory.find(x=>x.id===id);
+if(!item||item.result!=="PENDING")return;
+item.result=result;
 saveHistory();
 renderHistory();
-
-document.getElementById("status").innerText =
-"SIGNAL RESULT RECORDED: " + result;
+document.getElementById("status").innerText="SIGNAL RESULT RECORDED: "+result;
 }
 
 function resetBoard(){
-currentSignal = "WAIT";
-dataReady = false;
-currentSource = null;
+currentSignal="WAIT";
+dataReady=false;
+currentSource=null;
+currentConfirmKey=null;
 
-document.getElementById("signal").innerText = "WAIT";
-document.getElementById("signal").className = "yellow";
-document.getElementById("reason").innerText =
-"Waiting for verified market data.";
-
-document.getElementById("strength").innerText = "--";
-document.getElementById("price").innerText = "--";
-document.getElementById("ema9").innerText = "--";
-document.getElementById("ema21").innerText = "--";
-document.getElementById("rsi").innerText = "--";
-
-document.getElementById("confirm").disabled = true;
-document.getElementById("confirm").innerText = "CONFIRM SIGNAL";
+document.getElementById("signal").innerText="WAIT";
+document.getElementById("signal").className="yellow";
+document.getElementById("reason").innerText="Waiting for verified market data.";
+document.getElementById("strength").innerText="--";
+document.getElementById("price").innerText="--";
+document.getElementById("ema9").innerText="--";
+document.getElementById("ema21").innerText="--";
+document.getElementById("rsi").innerText="--";
+document.getElementById("condition").innerText="--";
+document.getElementById("confirm").disabled=true;
+document.getElementById("confirm").innerText="CONFIRM SIGNAL";
 }
 
-function showResult(result,source){
-currentSignal = result.signal;
-dataReady = true;
-currentSource = source;
+function showResult(result,source,confirmKey=null){
+currentSignal=result.signal;
+dataReady=true;
+currentSource=source;
+currentConfirmKey=confirmKey;
 
-document.getElementById("signal").innerText = result.signal;
+document.getElementById("signal").innerText=result.signal;
+document.getElementById("signal").className=
+result.signal==="BUY"?"green":result.signal==="SELL"?"red":"yellow";
 
-document.getElementById("signal").className =
-result.signal === "BUY" ? "green" :
-result.signal === "SELL" ? "red" : "yellow";
+document.getElementById("reason").innerText=result.reason;
+document.getElementById("strength").innerText=result.strength+"/100";
+document.getElementById("price").innerText=result.price;
+document.getElementById("ema9").innerText=result.fast;
+document.getElementById("ema21").innerText=result.slow;
+document.getElementById("rsi").innerText=result.rsi;
+document.getElementById("condition").innerText=result.condition||"--";
 
-document.getElementById("reason").innerText = result.reason;
-document.getElementById("strength").innerText = result.strength + "/100";
-document.getElementById("price").innerText = result.price;
-document.getElementById("ema9").innerText = result.fast;
-document.getElementById("ema21").innerText = result.slow;
-document.getElementById("rsi").innerText = result.rsi;
+document.getElementById("confirm").disabled=
+result.signal==="WAIT"||!confirmKey;
 
-document.getElementById("confirm").disabled =
-result.signal === "WAIT";
-
-document.getElementById("confirm").innerText =
-source === "SAMPLE" ? "CONFIRM SAMPLE SIGNAL" : "CONFIRM SIGNAL";
+document.getElementById("confirm").innerText=
+source==="SAMPLE"?"CONFIRM SAMPLE SIGNAL":"CONFIRM SIGNAL";
 }
 
 function runSampleTest(type){
-const samples = {
+const samples={
 BUY:{
 signal:"BUY",
 reason:"SAMPLE ONLY: Bullish trend and candle confirmation example.",
-strength:75,
-price:"1.08450",
-fast:"1.08420",
-slow:"1.08390",
-rsi:"60.50"
+strength:100,price:"1.08450",fast:"1.08420",slow:"1.08390",
+rsi:"60.50",condition:"SAMPLE BULLISH"
 },
 SELL:{
 signal:"SELL",
 reason:"SAMPLE ONLY: Bearish trend and candle confirmation example.",
-strength:75,
-price:"1.08250",
-fast:"1.08280",
-slow:"1.08310",
-rsi:"40.20"
+strength:100,price:"1.08250",fast:"1.08280",slow:"1.08310",
+rsi:"40.20",condition:"SAMPLE BEARISH"
 },
 WAIT:{
 signal:"WAIT",
 reason:"SAMPLE ONLY: No confirmed setup in this test example.",
-strength:0,
-price:"1.08350",
-fast:"1.08350",
-slow:"1.08350",
-rsi:"50.00"
+strength:0,price:"1.08350",fast:"1.08350",slow:"1.08350",
+rsi:"50.00",condition:"SAMPLE SIDEWAYS"
 }
 };
 
-const result = samples[type];
-
-showResult(result,"SAMPLE");
-
-document.getElementById("status").innerText =
-"SAMPLE TEST MODE - NOT REAL MARKET DATA";
+showResult(samples[type],"SAMPLE","SAMPLE-"+type+"-"+Date.now());
+document.getElementById("status").innerText="SAMPLE TEST MODE - NOT REAL MARKET DATA";
 }
 
 function ema(values,period){
-if(values.length < period)return null;
-
-let result = values.slice(0,period)
-.reduce((a,b)=>a+b,0)/period;
-
-let multiplier = 2/(period+1);
-
+if(values.length<period)return null;
+let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+const multiplier=2/(period+1);
 for(let i=period;i<values.length;i++){
-result = (values[i]-result)*multiplier+result;
+result=(values[i]-result)*multiplier+result;
 }
-
 return result;
 }
 
 function calculateRSI(values,period=14){
-if(values.length <= period)return null;
-
-let gains = 0;
-let losses = 0;
+if(values.length<=period)return null;
+let gains=0,losses=0;
 
 for(let i=1;i<=period;i++){
-let change = values[i]-values[i-1];
-
+const change=values[i]-values[i-1];
 if(change>0)gains+=change;
 else losses+=Math.abs(change);
 }
 
-let avgGain = gains/period;
-let avgLoss = losses/period;
+let avgGain=gains/period;
+let avgLoss=losses/period;
 
 for(let i=period+1;i<values.length;i++){
-let change = values[i]-values[i-1];
-
-avgGain = (avgGain*(period-1)+Math.max(change,0))/period;
-avgLoss = (avgLoss*(period-1)+Math.max(-change,0))/period;
+const change=values[i]-values[i-1];
+avgGain=(avgGain*(period-1)+Math.max(change,0))/period;
+avgLoss=(avgLoss*(period-1)+Math.max(-change,0))/period;
 }
 
-if(avgLoss===0 && avgGain===0)return 50;
+if(avgLoss===0&&avgGain===0)return 50;
 if(avgLoss===0)return 100;
-
-let rs = avgGain/avgLoss;
+const rs=avgGain/avgLoss;
 return 100-(100/(1+rs));
 }
 
 function analyzeCandles(candles){
-if(!Array.isArray(candles) || candles.length<30){
-throw new Error("Not enough candles.");
+if(!Array.isArray(candles)||candles.length<31){
+throw new Error("Not enough candle data.");
 }
 
-let closes = candles.map(c=>Number(c.close));
+const closes=candles.map(c=>Number(c.close));
+if(closes.some(v=>!Number.isFinite(v)))throw new Error("Invalid candle prices.");
 
-if(closes.some(v=>!Number.isFinite(v))){
-throw new Error("Invalid candle prices.");
+const fast=ema(closes,9);
+const slow=ema(closes,21);
+const rsi=calculateRSI(closes,14);
+
+const last=candles[candles.length-1];
+const prev=candles[candles.length-2];
+
+const open=Number(last.open),close=Number(last.close);
+const prevOpen=Number(prev.open),prevClose=Number(prev.close);
+
+if(![open,close,prevOpen,prevClose].every(Number.isFinite)){
+throw new Error("Invalid candle open/close values.");
 }
 
-let fast = ema(closes,9);
-let slow = ema(closes,21);
-let rsi = calculateRSI(closes,14);
+const bull=close>open;
+const bear=close<open;
+const prevBull=prevClose>prevOpen;
+const prevBear=prevClose<prevOpen;
 
-let last = candles[candles.length-1];
-let prev = candles[candles.length-2];
+const bullishEngulf=bull&&prevBear&&close>prevOpen&&open<prevClose;
+const bearishEngulf=bear&&prevBull&&close<prevOpen&&open>prevClose;
 
-let bull = Number(last.close)>Number(last.open);
-let bear = Number(last.close)<Number(last.open);
+const bullishTrend=fast>slow;
+const bearishTrend=fast<slow;
+const bullishRSI=rsi>=52&&rsi<=68;
+const bearishRSI=rsi>=32&&rsi<=48;
 
-let prevBull = Number(prev.close)>Number(prev.open);
-let prevBear = Number(prev.close)<Number(prev.open);
+let score=0;
+if(bullishTrend||bearishTrend)score+=30;
+if((bullishTrend&&bullishRSI)||(bearishTrend&&bearishRSI))score+=30;
+if(bullishEngulf||bearishEngulf)score+=40;
 
-let bullishEngulf =
-bull && prevBear &&
-Number(last.close)>Number(prev.open) &&
-Number(last.open)<Number(prev.close);
+let signal="WAIT";
+let reason="شرائط مکمل نہیں ہوئیں؛ انتظار بہتر ہے۔";
 
-let bearishEngulf =
-bear && prevBull &&
-Number(last.close)<Number(prev.open) &&
-Number(last.open)>Number(prev.close);
-
-let signal = "WAIT";
-let reason = "No confirmed setup.";
-let strength = 0;
-
-if(fast>slow && rsi>=52 && rsi<=68 && bullishEngulf){
-signal = "BUY";
-reason = "Bullish trend and candle confirmation.";
-strength = 75;
+if(bullishTrend&&bullishRSI&&bullishEngulf){
+signal="BUY";
+reason="EMA 9 اوپر ہے، RSI مناسب ہے اور Bullish Engulfing بنی ہے۔";
+}
+else if(bearishTrend&&bearishRSI&&bearishEngulf){
+signal="SELL";
+reason="EMA 9 نیچے ہے، RSI مناسب ہے اور Bearish Engulfing بنی ہے۔";
 }
 
-if(fast<slow && rsi>=32 && rsi<=48 && bearishEngulf){
-signal = "SELL";
-reason = "Bearish trend and candle confirmation.";
-strength = 75;
-}
+let condition="SIDEWAYS / UNCLEAR";
+if(bullishTrend)condition="BULLISH TREND";
+if(bearishTrend)condition="BEARISH TREND";
 
-return {
-signal,
-reason,
-strength,
-price:closes[closes.length-1].toFixed(5),
+return{
+signal,reason,strength:score,
+price:close.toFixed(5),
 fast:fast.toFixed(5),
 slow:slow.toFixed(5),
-rsi:rsi.toFixed(2)
+rsi:rsi.toFixed(2),
+condition
 };
 }
 
 async function loadData(){
 resetBoard();
-
-if(!API_URL){
-document.getElementById("status").innerText =
-"WAITING - SECURE API CONNECTION NOT CONFIGURED";
-
-document.getElementById("reason").innerText =
-"Live data connection must be configured first.";
-
-return;
-}
-
-let button = document.getElementById("refresh");
-button.disabled = true;
-button.innerText = "CHECKING...";
+const button=document.getElementById("refresh");
+button.disabled=true;
+button.innerText="CHECKING...";
 
 try{
-let url = API_URL +
-"?pair="+encodeURIComponent(pair.value)+
-"&tf=60&limit=100";
-
-let response = await fetch(url);
+const symbol=pair.value;
+const url=API_URL+"?symbol="+encodeURIComponent(symbol);
+const response=await fetch(url);
+const data=await response.json();
 
 if(!response.ok){
-throw new Error("Market data request failed.");
+const detail=data.details?.message||data.details?.error||"";
+throw new Error("API request failed. Status "+response.status+(detail?" - "+detail:""));
 }
 
-let data = await response.json();
-let result = analyzeCandles(data.candles);
+if(data.status!=="success"||data.symbol!==symbol){
+throw new Error("Backend response could not be verified.");
+}
 
-showResult(result,"LIVE");
+if(!Array.isArray(data.candles)||data.candles.length<31){
+throw new Error("Not enough verified candles received.");
+}
 
-document.getElementById("status").innerText =
-"DATA RECEIVED - DEMO ANALYSIS";
+const closedCandles=data.candles.slice(0,-1);
+const result=analyzeCandles(closedCandles);
+
+const last=closedCandles[closedCandles.length-1];
+const confirmKey=symbol+"-"+String(last.close)+"-"+String(last.open);
+
+const alreadyConfirmed=signalHistory.some(x=>
+x.confirmKey===confirmKey&&x.source==="LIVE"
+);
+
+showResult(result,"LIVE",confirmKey);
+
+document.getElementById("status").innerText=
+alreadyConfirmed
+?"THIS CANDLE SIGNAL WAS ALREADY CONFIRMED"
+:"VERIFIED API RESPONSE RECEIVED - DEMO ANALYSIS";
+
+if(alreadyConfirmed){
+document.getElementById("confirm").disabled=true;
+}
 
 }catch(error){
 resetBoard();
-
-document.getElementById("status").innerText =
-"DATA ERROR - SIGNAL NOT AVAILABLE";
-
-document.getElementById("reason").innerText = error.message;
-
+document.getElementById("status").innerText="DATA ERROR - SIGNAL NOT AVAILABLE";
+document.getElementById("reason").innerText=error.message;
 }finally{
-button.disabled = false;
-button.innerText = "CHECK MARKET DATA";
+button.disabled=false;
+button.innerText="CHECK MARKET DATA";
 }
 }
 
 function confirmSignal(){
-if(!dataReady || currentSignal==="WAIT")return;
+if(!dataReady||currentSignal==="WAIT"||!currentConfirmKey)return;
 
-const entry = {
-id: Date.now(),
-signal: currentSignal,
-pair: pair.value,
-time: new Date().toLocaleString(),
-result: "PENDING",
-source: currentSource || "LIVE"
+if(currentSource==="LIVE"&&signalHistory.some(x=>
+x.confirmKey===currentConfirmKey&&x.source==="LIVE"
+)){
+document.getElementById("status").innerText="THIS SIGNAL WAS ALREADY CONFIRMED";
+return;
+}
+
+const entry={
+id:Date.now(),
+signal:currentSignal,
+pair:pair.options[pair.selectedIndex].text,
+time:new Date().toLocaleString(),
+result:"PENDING",
+source:currentSource||"LIVE",
+confirmKey:currentConfirmKey
 };
 
 signalHistory.unshift(entry);
-signalHistory = signalHistory.slice(0,20);
-
+signalHistory=signalHistory.slice(0,20);
 saveHistory();
 renderHistory();
 
-document.getElementById("status").innerText =
-"CONFIRMED FOR DEMO REVIEW: " + currentSignal;
-
-document.getElementById("confirm").disabled = true;
+document.getElementById("status").innerText=
+"CONFIRMED FOR DEMO REVIEW: "+currentSignal;
+document.getElementById("confirm").disabled=true;
 }
 
-pair.addEventListener("change",function(){
+pair.addEventListener("change",()=>{
 resetBoard();
-
-document.getElementById("status").innerText =
-"PAIR CHANGED - CHECK MARKET DATA";
+document.getElementById("status").innerText="PAIR CHANGED - CHECK MARKET DATA";
 });
 
 renderHistory();
 resetBoard();
 </script>
-
 </body>
 </html>
